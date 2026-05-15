@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>임차 의뢰 관리 시스템 · RE/MAX Korea</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sidebar:220px;
+  --navy:#0f172a;
+  --accent:#2563eb;
+  --accent-dark:#1d4ed8;
+  --surface:#ffffff;
+  --bg:#f1f5f9;
+  --border:#e2e8f0;
+  --border-mid:#cbd5e1;
+  --text:#0f172a;
+  --muted:#64748b;
+  --light:#94a3b8;
+  --success:#10b981;
+  --warn:#f59e0b;
+  --danger:#ef4444;
+}
+body{font-family:'Noto Sans KR',-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;font-size:14px;line-height:1.5}
+
+/* ─── Sidebar ─── */
+.sidebar{width:var(--sidebar);background:var(--navy);min-height:100vh;position:fixed;left:0;top:0;display:flex;flex-direction:column;padding:20px 14px;z-index:100}
+.logo{display:flex;align-items:center;gap:10px;padding:0 6px 20px;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:18px}
+.logo-icon{width:34px;height:34px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:17px;flex-shrink:0}
+.logo-text{color:#fff;font-size:13px;font-weight:700;line-height:1.3}
+.logo-sub{color:rgba(255,255,255,0.38);font-size:10px;font-weight:300}
+.nav-group-label{font-size:10px;color:rgba(255,255,255,0.28);letter-spacing:0.1em;text-transform:uppercase;padding:0 8px;margin-bottom:5px;margin-top:4px}
+.nav-btn{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;color:rgba(255,255,255,0.55);font-size:13px;cursor:pointer;transition:all 0.13s;margin-bottom:2px;border:none;background:none;width:100%;text-align:left;font-family:'Noto Sans KR',sans-serif}
+.nav-btn:hover{background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.88)}
+.nav-btn.active{background:var(--accent);color:#fff;font-weight:500}
+.nav-btn .badge{margin-left:auto;background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.8);font-size:10px;padding:1px 7px;border-radius:12px;min-width:22px;text-align:center}
+.nav-btn.active .badge{background:rgba(255,255,255,0.25)}
+.sidebar-footer{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08)}
+
+/* ─── Main ─── */
+.main{margin-left:var(--sidebar);flex:1;min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar-title{font-size:15px;font-weight:700}
+.topbar-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.topbar-actions{display:flex;align-items:center;gap:8px}
+.content{padding:24px 28px;max-width:880px}
+.content-wide{padding:24px 28px;max-width:1060px}
+
+/* ─── Buttons ─── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);transition:all 0.13s;font-family:'Noto Sans KR',sans-serif;white-space:nowrap}
+.btn:hover{background:var(--bg)}
+.btn:active{transform:scale(0.98)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
+.btn-sm{padding:5px 11px;font-size:12px}
+.btn-ghost{border-color:transparent;background:transparent}
+.btn-ghost:hover{background:var(--bg)}
+.btn-danger{color:var(--danger);border-color:#fecaca}
+.btn-danger:hover{background:#fef2f2}
+
+/* ─── Form sections ─── */
+.form-section{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.sec-head{padding:10px 18px;background:#f8fafc;border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+.col-hdr-row{display:grid;grid-template-columns:130px 1fr 1fr 1.4fr;background:#f8fafc;border-bottom:1px solid var(--border)}
+.col-hdr{padding:7px 14px;font-size:11px;font-weight:600;color:var(--light);text-align:center;border-right:1px solid var(--border);letter-spacing:0.04em}
+.col-hdr:first-child{text-align:left}
+.col-hdr:last-child{border-right:none}
+.field-row{display:grid;grid-template-columns:130px 1fr 1fr 1.4fr;border-bottom:1px solid var(--border);align-items:stretch}
+.field-row:last-child{border-bottom:none}
+.field-row-simple{display:grid;grid-template-columns:130px 1fr;border-bottom:1px solid var(--border)}
+.field-row-simple:last-child{border-bottom:none}
+.field-lbl{padding:10px 16px;font-size:13px;font-weight:600;border-right:1px solid var(--border);display:flex;align-items:center;gap:6px;background:#fafbfc;flex-shrink:0}
+.field-lbl .tag{font-size:10px;background:#dbeafe;color:#1e40af;padding:1px 5px;border-radius:4px;font-weight:500}
+.field-cell{display:flex;align-items:center;padding:7px 10px;border-right:1px solid var(--border);gap:4px}
+.field-cell:last-child{border-right:none}
+.field-cell.wide{grid-column:span 3;border-right:none}
+.field-cell input,.field-cell textarea,.field-cell select{border:none;background:transparent;font-family:'Noto Sans KR',sans-serif;font-size:13px;color:var(--text);width:100%;outline:none;resize:none}
+.field-cell input:focus,.field-cell textarea:focus{background:#eff6ff;border-radius:4px;padding:2px 5px;margin:-2px -5px}
+.field-cell input::placeholder,.field-cell textarea::placeholder{color:var(--light);font-size:12px}
+.field-sfx{font-size:12px;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.field-cell-ta{align-items:flex-start;padding-top:10px}
+.field-lbl-ta{align-items:flex-start;padding-top:13px}
+
+/* ─── Stats ─── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.stat-lbl{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:4px}
+.stat-val{font-size:22px;font-weight:700}
+.stat-val span{font-size:13px;font-weight:400;color:var(--muted)}
+
+/* ─── Filter ─── */
+.filter-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.filter-input{flex:1;min-width:200px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-family:'Noto Sans KR',sans-serif;font-size:13px;color:var(--text);outline:none;background:var(--surface)}
+.filter-input:focus{border-color:var(--accent)}
+.filter-sel{padding:7px 11px;border:1px solid var(--border);border-radius:8px;font-family:'Noto Sans KR',sans-serif;font-size:13px;color:var(--text);background:var(--surface);outline:none;cursor:pointer}
+
+/* ─── Table ─── */
+.list-table{width:100%;border-collapse:collapse;font-size:13px}
+.list-table th{padding:9px 14px;text-align:left;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase;background:#f8fafc;border-bottom:1px solid var(--border)}
+.list-table td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+.list-table tr:last-child td{border-bottom:none}
+.list-table tbody tr:hover td{background:#f8fafc;cursor:pointer}
+
+/* ─── Status badges ─── */
+.badge-new{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:600;background:#eff6ff;color:#1d4ed8}
+.badge-proc{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:600;background:#fef9c3;color:#854d0e}
+.badge-done{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:600;background:#f0fdf4;color:#166534}
+.badge-cancel{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:600;background:#fef2f2;color:#991b1b}
+
+/* ─── Modals ─── */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,0.48);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.18s}
+.overlay.show{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border-radius:14px;width:92%;max-height:85vh;overflow-y:auto;transform:translateY(10px);transition:transform 0.18s}
+.overlay.show .modal{transform:translateY(0)}
+.modal-sm{max-width:520px}
+.modal-md{max-width:640px}
+.modal-head{padding:18px 22px 14px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:3px}
+.modal-sub{font-size:12px;color:var(--muted)}
+.modal-body{padding:18px 22px}
+.modal-foot{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;align-items:center}
+
+/* ─── Form groups (modal) ─── */
+.form-group{margin-bottom:15px}
+.form-group label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;letter-spacing:0.05em;text-transform:uppercase}
+.form-group input,.form-group select{width:100%;padding:8px 11px;border:1px solid var(--border);border-radius:8px;font-family:'Noto Sans KR',sans-serif;font-size:13px;color:var(--text);background:var(--surface);outline:none;transition:border-color 0.13s}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,0.1)}
+.form-group .hint{font-size:11px;color:var(--light);margin-top:4px}
+.form-group code{font-size:11px;background:#f1f5f9;padding:1px 5px;border-radius:4px;font-family:'Courier New',monospace;color:#374151}
+
+/* ─── Alerts ─── */
+.alert{padding:11px 14px;border-radius:8px;font-size:12px;line-height:1.65;margin-bottom:14px}
+.alert-info{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af}
+.alert-warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e}
+.alert-ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+
+/* ─── Setup banner ─── */
+.setup-banner{background:linear-gradient(135deg,#1d4ed8,#0369a1);color:#fff;border-radius:12px;padding:18px 22px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.setup-banner h3{font-size:14px;font-weight:700;margin-bottom:3px}
+.setup-banner p{font-size:12px;opacity:0.78}
+.setup-banner .btn{background:#fff;color:#1d4ed8;border-color:#fff;flex-shrink:0}
+
+/* ─── Toast ─── */
+.toast-box{position:fixed;top:18px;right:22px;z-index:999;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.toast{background:var(--navy);color:#fff;padding:11px 15px;border-radius:10px;font-size:13px;display:flex;align-items:center;gap:9px;box-shadow:0 6px 20px rgba(0,0,0,0.14);animation:tsIn 0.28s ease,tsOut 0.28s ease 2.72s forwards;max-width:300px;pointer-events:all}
+.toast-ok{border-left:3px solid var(--success)}
+.toast-err{border-left:3px solid var(--danger)}
+.toast-inf{border-left:3px solid var(--accent)}
+@keyframes tsIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes tsOut{from{opacity:1}to{opacity:0;pointer-events:none}}
+
+/* ─── Misc ─── */
+.page{display:none}.page.active{display:block}
+.empty{text-align:center;padding:52px 20px;color:var(--muted)}
+.empty-ico{font-size:44px;margin-bottom:14px}
+.empty h3{font-size:15px;font-weight:600;margin-bottom:6px;color:var(--text)}
+.empty p{font-size:13px}
+.id-mono{font-family:'Courier New',monospace;font-size:11px;color:var(--light);background:var(--bg);padding:2px 6px;border-radius:4px}
+.spinner{width:14px;height:14px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.65s linear infinite;display:inline-block;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+.detail-row{display:grid;grid-template-columns:110px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
+.detail-row:last-child{border-bottom:none}
+.detail-key{font-size:12px;font-weight:600;color:var(--muted)}
+.detail-val{font-size:13px;white-space:pre-wrap;word-break:break-word}
+.sec-divider{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0.07em;text-transform:uppercase;padding:14px 0 6px}
+</style>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">R</div>
+    <div>
+      <div class="logo-text">임차 의뢰 관리</div>
+      <div class="logo-sub">RE/MAX Korea</div>
+    </div>
+  </div>
+
+  <div class="nav-group-label">메뉴</div>
+  <button class="nav-btn active" id="nav-form" onclick="showPage('form')">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    신규 의뢰 입력
+  </button>
+  <button class="nav-btn" id="nav-list" onclick="showPage('list')">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+    의뢰 목록
+    <span class="badge" id="nav-cnt">0</span>
+  </button>
+
+  <div class="sidebar-footer">
+    <button class="nav-btn" onclick="openSettings()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M12 2v2M12 20v2M2 12h2M20 12h2M19.07 19.07l-1.41-1.41M4.93 19.07l1.41-1.41"/></svg>
+      이메일 설정
+    </button>
+  </div>
+</aside>
+
+<!-- ═══ TOAST ═══ -->
+<div class="toast-box" id="toasts"></div>
+
+<!-- ═══ MAIN ═══ -->
+<main class="main">
+
+  <!-- ─ FORM PAGE ─ -->
+  <div class="page active" id="page-form">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">신규 임차 의뢰 입력</div>
+        <div class="topbar-sub">접수 시 자동으로 엑셀 저장 + 이메일 발송됩니다</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" onclick="resetForm()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.17"/></svg>
+          초기화
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- Setup banner -->
+      <div class="setup-banner hidden" id="setup-banner">
+        <div>
+          <h3>⚠️ 이메일 자동 발송 설정이 필요합니다</h3>
+          <p>EmailJS 설정을 완료하면 의뢰 접수 즉시 hee5430@gmail.com으로 자동 발송됩니다.</p>
+        </div>
+        <button class="btn" onclick="openSettings()">지금 설정하기 →</button>
+      </div>
+
+      <!-- 기본 정보 -->
+      <div class="form-section">
+        <div class="sec-head">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          기본 정보
+        </div>
+        <div class="field-row-simple">
+          <div class="field-lbl">브랜드명</div>
+          <div class="field-cell wide"><input id="f-brand" type="text" placeholder="임차 희망 브랜드명 (예: 스타벅스, 올리브영 등)"></div>
+        </div>
+        <div class="field-row-simple">
+          <div class="field-lbl">희망지역</div>
+          <div class="field-cell wide"><input id="f-area" type="text" placeholder="예) 강남구 역삼동, 마포구 홍대입구역 반경 300m 등"></div>
+        </div>
+      </div>
+
+      <!-- 면적 및 비용 -->
+      <div class="form-section">
+        <div class="sec-head">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          면적 및 비용 조건
+        </div>
+        <div class="col-hdr-row">
+          <div class="col-hdr" style="text-align:left">구분</div>
+          <div class="col-hdr">최소</div>
+          <div class="col-hdr">최대</div>
+          <div class="col-hdr" style="text-align:left">비고</div>
+        </div>
+        <div class="field-row">
+          <div class="field-lbl">전용면적</div>
+          <div class="field-cell"><input id="f-area-min" type="number" min="0" placeholder="0"><span class="field-sfx">㎡</span></div>
+          <div class="field-cell"><input id="f-area-max" type="number" min="0" placeholder="0"><span class="field-sfx">㎡</span></div>
+          <div class="field-cell"><input id="f-area-note" type="text" placeholder="비고"></div>
+        </div>
+        <div class="field-row">
+          <div class="field-lbl">보증금</div>
+          <div class="field-cell"><input id="f-dep-min" type="number" min="0" placeholder="0"><span class="field-sfx">만원</span></div>
+          <div class="field-cell"><input id="f-dep-max" type="number" min="0" placeholder="0"><span class="field-sfx">만원</span></div>
+          <div class="field-cell"><input id="f-dep-note" type="text" placeholder="비고"></div>
+        </div>
+        <div class="field-row">
+          <div class="field-lbl">월비용 <span class="tag">유틸제외</span></div>
+          <div class="field-cell"><input id="f-mon-min" type="number" min="0" placeholder="0"><span class="field-sfx">만원</span></div>
+          <div class="field-cell"><input id="f-mon-max" type="number" min="0" placeholder="0"><span class="field-sfx">만원</span></div>
+          <div class="field-cell"><input id="f-mon-note" type="text" placeholder="유틸리티비용 제외"></div>
+        </div>
+      </div>
+
+      <!-- 층 조건 -->
+      <div class="form-section">
+        <div class="sec-head">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+          층 조건
+        </div>
+        <div class="col-hdr-row">
+          <div class="col-hdr" style="text-align:left">구분</div>
+          <div class="col-hdr">최소</div>
+          <div class="col-hdr">최대</div>
+          <div class="col-hdr" style="text-align:left">비고</div>
+        </div>
+        <div class="field-row">
+          <div class="field-lbl">선호층</div>
+          <div class="field-cell"><input id="f-pref-min" type="number" placeholder="0"><span class="field-sfx">층</span></div>
+          <div class="field-cell"><input id="f-pref-max" type="number" placeholder="0"><span class="field-sfx">층</span></div>
+          <div class="field-cell"><input id="f-pref-note" type="text" placeholder="예) 1층 강력 선호"></div>
+        </div>
+        <div class="field-row">
+          <div class="field-lbl">가능층</div>
+          <div class="field-cell"><input id="f-ok-min" type="number" placeholder="0"><span class="field-sfx">층</span></div>
+          <div class="field-cell"><input id="f-ok-max" type="number" placeholder="0"><span class="field-sfx">층</span></div>
+          <div class="field-cell"><input id="f-ok-note" type="text" placeholder="비고"></div>
+        </div>
+      </div>
+
+      <!-- 추가 사항 -->
+      <div class="form-section">
+        <div class="sec-head">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          추가 사항
+        </div>
+        <div class="field-row-simple" style="align-items:flex-start">
+          <div class="field-lbl field-lbl-ta">필수확인사항</div>
+          <div class="field-cell wide field-cell-ta">
+            <textarea id="f-required" rows="3" placeholder="반드시 확인이 필요한 조건 (예: 간판 설치 가능 여부, 주차 대수, 권리금 여부, 업종 변경 가능 여부 등)"></textarea>
+          </div>
+        </div>
+        <div class="field-row-simple" style="align-items:flex-start">
+          <div class="field-lbl field-lbl-ta">비고</div>
+          <div class="field-cell wide field-cell-ta">
+            <textarea id="f-remarks" rows="3" placeholder="기타 요청사항 또는 참고사항을 자유롭게 입력해 주세요."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px">
+        <button class="btn" onclick="resetForm()">초기화</button>
+        <button class="btn btn-primary" id="btn-submit" onclick="submitInquiry()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          의뢰 접수 및 이메일 발송
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ─ LIST PAGE ─ -->
+  <div class="page" id="page-list">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">의뢰 목록</div>
+        <div class="topbar-sub">접수된 모든 임차 의뢰를 조회·관리합니다</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-sm" onclick="exportAll()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          전체 엑셀
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="showPage('form')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          신규 입력
+        </button>
+      </div>
+    </div>
+
+    <div class="content-wide">
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-lbl">전체</div><div class="stat-val" id="s-total">0 <span>건</span></div></div>
+        <div class="stat-card"><div class="stat-lbl">신규</div><div class="stat-val" id="s-new">0 <span>건</span></div></div>
+        <div class="stat-card"><div class="stat-lbl">진행중</div><div class="stat-val" id="s-proc">0 <span>건</span></div></div>
+        <div class="stat-card"><div class="stat-lbl">완료</div><div class="stat-val" id="s-done">0 <span>건</span></div></div>
+      </div>
+
+      <!-- Filter -->
+      <div class="filter-bar">
+        <input class="filter-input" id="q-search" type="text" placeholder="🔍  브랜드명, 지역으로 검색..." oninput="renderList()">
+        <select class="filter-sel" id="q-status" onchange="renderList()">
+          <option value="">전체 상태</option>
+          <option value="new">신규</option>
+          <option value="processing">진행중</option>
+          <option value="done">완료</option>
+          <option value="cancel">취소</option>
+        </select>
+      </div>
+
+      <!-- Table -->
+      <div class="form-section" style="overflow:hidden">
+        <div id="list-body">
+          <div class="empty"><div class="empty-ico">📋</div><h3>접수된 의뢰가 없습니다</h3><p>신규 의뢰 입력 탭에서 첫 번째 의뢰를 접수해 보세요.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ═══ DETAIL MODAL ═══ -->
+<div class="overlay" id="ov-detail">
+  <div class="modal modal-md">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="det-title">의뢰 상세</div>
+        <div class="modal-sub" id="det-meta"></div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="closeOv('ov-detail')">✕</button>
+    </div>
+    <div class="modal-body" id="det-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-danger btn-sm" id="det-del">삭제</button>
+      <div style="flex:1"></div>
+      <label style="font-size:12px;color:var(--muted)">상태변경</label>
+      <select class="filter-sel" id="det-status" style="padding:6px 10px" onchange="updateStatus()"></select>
+      <button class="btn btn-sm" onclick="dlSingle()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        엑셀 다운
+      </button>
+      <button class="btn btn-primary btn-sm" onclick="closeOv('ov-detail')">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SETTINGS MODAL ═══ -->
+<div class="overlay" id="ov-settings">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">이메일 자동 발송 설정</div>
+        <div class="modal-sub">EmailJS로 hee5430@gmail.com에 자동 발송됩니다</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="closeOv('ov-settings')">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="alert alert-info">
+        <strong>📌 EmailJS 설정 순서</strong><br>
+        1. <a href="https://www.emailjs.com" target="_blank" style="color:inherit;font-weight:600">emailjs.com</a> 무료 가입 (월 200건 무료)<br>
+        2. <strong>Email Services</strong> → Add Service → Gmail 연결<br>
+        3. <strong>Email Templates</strong> → Create New Template<br>
+        4. <strong>Account → API Keys</strong> → Public Key 복사
+      </div>
+
+      <div class="alert alert-warn">
+        <strong>📋 템플릿 설정값 (복사해서 붙여넣기)</strong><br>
+        To: <code>hee5430@gmail.com</code><br>
+        Subject: <code>[임차의뢰] {{subject}}</code><br>
+        Body (HTML 모드): <code>{{{html_body}}}</code>
+      </div>
+
+      <div class="form-group">
+        <label>Public Key</label>
+        <input id="s-pk" type="text" placeholder="예: AbCdEfGh_xxxxxxxxx">
+        <div class="hint">Account → API Keys에서 확인</div>
+      </div>
+      <div class="form-group">
+        <label>Service ID</label>
+        <input id="s-svc" type="text" placeholder="예: service_xxxxxxxx">
+        <div class="hint">Email Services에서 확인</div>
+      </div>
+      <div class="form-group">
+        <label>Template ID</label>
+        <input id="s-tpl" type="text" placeholder="예: template_xxxxxxxx">
+        <div class="hint">Email Templates에서 확인</div>
+      </div>
+
+      <div class="alert alert-ok hidden" id="s-saved-msg">✅ 설정이 저장되었습니다.</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" onclick="testEmail()">테스트 발송</button>
+      <button class="btn btn-primary" onclick="saveSettings()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════ */
+let inquiries = JSON.parse(localStorage.getItem('remax_inquiries') || '[]');
+let currentId = null;
+
+function save() {
+  localStorage.setItem('remax_inquiries', JSON.stringify(inquiries));
+}
+
+/* ═══════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════ */
+function showPage(p) {
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('page-' + p).classList.add('active');
+  document.getElementById('nav-' + p).classList.add('active');
+  if (p === 'list') { renderStats(); renderList(); }
+  if (p === 'form') { checkSetup(); }
+}
+
+/* ═══════════════════════════════════════════════
+   SETTINGS
+═══════════════════════════════════════════════ */
+function getCfg() {
+  return {
+    pk:  localStorage.getItem('ejs_pk')  || '',
+    svc: localStorage.getItem('ejs_svc') || '',
+    tpl: localStorage.getItem('ejs_tpl') || ''
+  };
+}
+
+function checkSetup() {
+  const c = getCfg();
+  const banner = document.getElementById('setup-banner');
+  if (!c.pk || !c.svc || !c.tpl) banner.classList.remove('hidden');
+  else banner.classList.add('hidden');
+}
+
+function openSettings() {
+  const c = getCfg();
+  document.getElementById('s-pk').value  = c.pk;
+  document.getElementById('s-svc').value = c.svc;
+  document.getElementById('s-tpl').value = c.tpl;
+  document.getElementById('s-saved-msg').classList.add('hidden');
+  openOv('ov-settings');
+}
+
+function saveSettings() {
+  localStorage.setItem('ejs_pk',  document.getElementById('s-pk').value.trim());
+  localStorage.setItem('ejs_svc', document.getElementById('s-svc').value.trim());
+  localStorage.setItem('ejs_tpl', document.getElementById('s-tpl').value.trim());
+  document.getElementById('s-saved-msg').classList.remove('hidden');
+  checkSetup();
+  toast('설정이 저장되었습니다.', 'ok');
+}
+
+async function testEmail() {
+  const c = getCfg();
+  if (!c.pk || !c.svc || !c.tpl) { toast('먼저 설정을 저장해 주세요.', 'err'); return; }
+  toast('테스트 이메일 발송 중...', 'inf');
+  try {
+    emailjs.init({ publicKey: c.pk });
+    await emailjs.send(c.svc, c.tpl, {
+      subject: '설정 테스트',
+      html_body: '<div style="font-family:sans-serif;padding:20px"><h2>✅ 이메일 설정 완료</h2><p>RE/MAX Korea 임차 의뢰 관리 시스템이 정상적으로 연결되었습니다.</p></div>'
+    });
+    toast('테스트 이메일 발송 성공! 받은 편지함을 확인해 주세요.', 'ok');
+  } catch(e) {
+    toast('발송 실패: ' + (e.text || e.message || JSON.stringify(e)), 'err');
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   FORM
+═══════════════════════════════════════════════ */
+const FIELD_IDS = ['f-brand','f-area','f-area-min','f-area-max','f-area-note',
+  'f-dep-min','f-dep-max','f-dep-note','f-mon-min','f-mon-max','f-mon-note',
+  'f-pref-min','f-pref-max','f-pref-note','f-ok-min','f-ok-max','f-ok-note',
+  'f-required','f-remarks'];
+
+function gv(id) { return (document.getElementById(id)?.value || '').trim(); }
+function resetForm() { FIELD_IDS.forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; }); }
+
+function collect() {
+  return {
+    id: 'INQ-' + Date.now(),
+    ts: new Date().toISOString(),
+    status: 'new',
+    brand:    gv('f-brand'),
+    area:     gv('f-area'),
+    area_min: gv('f-area-min'), area_max: gv('f-area-max'), area_note: gv('f-area-note'),
+    dep_min:  gv('f-dep-min'),  dep_max:  gv('f-dep-max'),  dep_note:  gv('f-dep-note'),
+    mon_min:  gv('f-mon-min'),  mon_max:  gv('f-mon-max'),  mon_note:  gv('f-mon-note') || '유틸리티비용 제외',
+    pref_min: gv('f-pref-min'),pref_max: gv('f-pref-max'),pref_note: gv('f-pref-note'),
+    ok_min:   gv('f-ok-min'),  ok_max:   gv('f-ok-max'),   ok_note:   gv('f-ok-note'),
+    required: gv('f-required'),
+    remarks:  gv('f-remarks')
+  };
+}
+
+async function submitInquiry() {
+  const d = collect();
+  if (!d.brand && !d.area) { toast('브랜드명 또는 희망지역을 입력해 주세요.', 'err'); return; }
+
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> 처리 중...';
+
+  // 1. Save
+  inquiries.unshift(d);
+  save();
+  updateNavCnt();
+
+  // 2. Excel download
+  try { genExcel(d); } catch(e) { console.error('Excel error:', e); }
+
+  // 3. Email
+  const c = getCfg();
+  if (c.pk && c.svc && c.tpl) {
+    try {
+      emailjs.init({ publicKey: c.pk });
+      const dtStr = new Date(d.ts).toLocaleString('ko-KR');
+      await emailjs.send(c.svc, c.tpl, {
+        subject: (d.brand || '브랜드미입력') + ' / ' + (d.area || '지역미입력') + '  (' + dtStr + ')',
+        html_body: buildEmailHtml(d)
+      });
+      toast('✅ 의뢰 접수 완료! 이메일이 발송되었습니다.', 'ok');
+    } catch(e) {
+      toast('저장 완료. 이메일 발송 실패: ' + (e.text || e.message || ''), 'err');
+    }
+  } else {
+    toast('✅ 의뢰가 접수되었습니다. (이메일 설정 후 자동 발송)', 'inf');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> 의뢰 접수 및 이메일 발송';
+  resetForm();
+}
+
+/* ═══════════════════════════════════════════════
+   EMAIL HTML
+═══════════════════════════════════════════════ */
+function fmtRange(mn, mx, unit, note) {
+  if (!mn && !mx && !note) return '<span style="color:#94a3b8">-</span>';
+  const parts = [];
+  if (mn || mx) {
+    const a = mn ? numFmt(mn) + unit : '?';
+    const b = mx ? numFmt(mx) + unit : '?';
+    parts.push(a + (mx && mn ? ' ~ ' + b : (mx ? '' : '')));
+    if (mn && mx && mn !== mx) parts[0] = numFmt(mn) + unit + ' ~ ' + numFmt(mx) + unit;
+    else if (mn) parts[0] = numFmt(mn) + unit + ' 이상';
+    else if (mx) parts[0] = numFmt(mx) + unit + ' 이하';
+  }
+  if (note) parts.push('<span style="color:#64748b">(' + note + ')</span>');
+  return parts.join('  ');
+}
+function numFmt(v) { return v ? Number(v).toLocaleString() : ''; }
+
+function tr(label, val) {
+  return `<tr><td style="padding:9px 14px;font-weight:600;color:#374151;width:130px;border-bottom:1px solid #f1f5f9;vertical-align:top">${label}</td><td style="padding:9px 14px;border-bottom:1px solid #f1f5f9;white-space:pre-wrap">${val || '<span style="color:#94a3b8">-</span>'}</td></tr>`;
+}
+function thead(label) {
+  return `<tr style="background:#f8fafc"><td colspan="2" style="padding:9px 14px;font-size:11px;font-weight:700;color:#64748b;letter-spacing:0.07em;text-transform:uppercase;border-bottom:1px solid #e2e8f0;border-top:1px solid #e2e8f0">${label}</td></tr>`;
+}
+
+function buildEmailHtml(d) {
+  const dt = new Date(d.ts).toLocaleString('ko-KR');
+  return `<div style="font-family:'Apple SD Gothic Neo',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden">
+  <div style="background:#0f172a;padding:18px 22px;display:flex;align-items:center;gap:12px">
+    <div style="width:34px;height:34px;background:#2563eb;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:17px">R</div>
+    <div>
+      <div style="color:#fff;font-size:15px;font-weight:700">임차 의뢰 접수</div>
+      <div style="color:rgba(255,255,255,0.45);font-size:11px">RE/MAX Korea · ${dt}</div>
+    </div>
+  </div>
+  <div style="padding:18px 22px">
+    <table style="width:100%;border-collapse:collapse;font-size:13px">
+      ${thead('의뢰 정보')}
+      ${tr('의뢰 번호', '<span style="font-family:monospace;font-size:12px;color:#64748b">' + d.id + '</span>')}
+      ${tr('브랜드명', d.brand)}
+      ${tr('희망지역', d.area)}
+      ${thead('면적 및 비용')}
+      ${tr('전용면적', fmtRange(d.area_min, d.area_max, '㎡', d.area_note))}
+      ${tr('보증금', fmtRange(d.dep_min, d.dep_max, '만원', d.dep_note))}
+      ${tr('월비용', fmtRange(d.mon_min, d.mon_max, '만원', d.mon_note))}
+      ${thead('층 조건')}
+      ${tr('선호층', fmtRange(d.pref_min, d.pref_max, '층', d.pref_note))}
+      ${tr('가능층', fmtRange(d.ok_min, d.ok_max, '층', d.ok_note))}
+      ${(d.required || d.remarks) ? thead('추가 사항') : ''}
+      ${d.required ? tr('필수확인사항', d.required) : ''}
+      ${d.remarks ? tr('비고', d.remarks) : ''}
+    </table>
+  </div>
+  <div style="padding:12px 22px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;text-align:center">RE/MAX Korea 임차 의뢰 관리 시스템 · 자동 발송 메일</div>
+</div>`;
+}
+
+/* ═══════════════════════════════════════════════
+   EXCEL
+═══════════════════════════════════════════════ */
+function cellVal(mn, mx, unit) {
+  if (!mn && !mx) return '';
+  if (mn && mx) return numFmt(mn) + unit + ' ~ ' + numFmt(mx) + unit;
+  return (mn ? numFmt(mn) : numFmt(mx)) + unit;
+}
+
+function genExcel(d) {
+  const wb = XLSX.utils.book_new();
+  const dtStr = new Date(d.ts).toLocaleString('ko-KR');
+  const rows = [
+    ['임차 물건 상세 희망 조건'],
+    ['의뢰번호', d.id, '접수일시', dtStr],
+    [],
+    ['구분', '최소', '최대', '비고'],
+    ['브랜드명', d.brand || '', '', ''],
+    ['희망지역', d.area || '', '', ''],
+    ['전용면적', d.area_min ? d.area_min + '㎡' : '', d.area_max ? d.area_max + '㎡' : '', d.area_note || ''],
+    ['보증금',   d.dep_min  ? numFmt(d.dep_min)  + '만원' : '', d.dep_max  ? numFmt(d.dep_max)  + '만원' : '', d.dep_note  || ''],
+    ['월비용',   d.mon_min  ? numFmt(d.mon_min)  + '만원' : '', d.mon_max  ? numFmt(d.mon_max)  + '만원' : '', d.mon_note  || ''],
+    ['선호층',   d.pref_min ? d.pref_min + '층'  : '', d.pref_max ? d.pref_max + '층'  : '', d.pref_note || ''],
+    ['가능층',   d.ok_min   ? d.ok_min   + '층'  : '', d.ok_max   ? d.ok_max   + '층'  : '', d.ok_note   || ''],
+    ['필수확인사항', d.required || '', '', ''],
+    ['비고', d.remarks || '', '', '']
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:15},{wch:22},{wch:22},{wch:30}];
+  XLSX.utils.book_append_sheet(wb, ws, '임차의뢰');
+  const brand = (d.brand || '미입력').replace(/[\\/:*?"<>|]/g, '');
+  XLSX.writeFile(wb, '임차의뢰_' + brand + '_' + d.id + '.xlsx');
+}
+
+function exportAll() {
+  if (!inquiries.length) { toast('저장된 의뢰가 없습니다.', 'inf'); return; }
+  const wb = XLSX.utils.book_new();
+  const hdrs = ['의뢰번호','접수일시','상태','브랜드명','희망지역',
+    '면적최소','면적최대','면적비고','보증금최소','보증금최대','보증금비고',
+    '월비용최소','월비용최대','월비용비고','선호층최소','선호층최대','선호층비고',
+    '가능층최소','가능층최대','가능층비고','필수확인사항','비고'];
+  const rows = inquiries.map(d => [
+    d.id, new Date(d.ts).toLocaleString('ko-KR'), stLabel(d.status),
+    d.brand, d.area,
+    d.area_min, d.area_max, d.area_note,
+    d.dep_min, d.dep_max, d.dep_note,
+    d.mon_min, d.mon_max, d.mon_note,
+    d.pref_min, d.pref_max, d.pref_note,
+    d.ok_min, d.ok_max, d.ok_note,
+    d.required, d.remarks
+  ]);
+  const ws = XLSX.utils.aoa_to_sheet([hdrs, ...rows]);
+  ws['!cols'] = hdrs.map(() => ({wch:16}));
+  XLSX.utils.book_append_sheet(wb, ws, '전체목록');
+  XLSX.writeFile(wb, '임차의뢰_전체_' + new Date().toLocaleDateString('ko-KR').replace(/\.\s*/g,'') + '.xlsx');
+}
+
+function dlSingle() {
+  const d = inquiries.find(i => i.id === currentId);
+  if (d) genExcel(d);
+}
+
+/* ═══════════════════════════════════════════════
+   LIST
+═══════════════════════════════════════════════ */
+const STATUS_MAP = {new:'신규',processing:'진행중',done:'완료',cancel:'취소'};
+const STATUS_CLS = {new:'badge-new',processing:'badge-proc',done:'badge-done',cancel:'badge-cancel'};
+function stLabel(s){ return STATUS_MAP[s] || s; }
+function stCls(s){ return STATUS_CLS[s] || 'badge-new'; }
+
+function renderStats() {
+  const cnt = s => inquiries.filter(i => i.status === s).length;
+  document.getElementById('s-total').innerHTML = inquiries.length + ' <span>건</span>';
+  document.getElementById('s-new').innerHTML   = cnt('new') + ' <span>건</span>';
+  document.getElementById('s-proc').innerHTML  = cnt('processing') + ' <span>건</span>';
+  document.getElementById('s-done').innerHTML  = cnt('done') + ' <span>건</span>';
+}
+
+function renderList() {
+  const q  = document.getElementById('q-search').value.toLowerCase();
+  const st = document.getElementById('q-status').value;
+  const filtered = inquiries.filter(d => {
+    const mq = !q || (d.brand||'').toLowerCase().includes(q) || (d.area||'').toLowerCase().includes(q);
+    const ms = !st || d.status === st;
+    return mq && ms;
+  });
+
+  const el = document.getElementById('list-body');
+  if (!filtered.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-ico">${inquiries.length===0?'📋':'🔍'}</div><h3>${inquiries.length===0?'접수된 의뢰가 없습니다':'검색 결과가 없습니다'}</h3><p>${inquiries.length===0?'신규 의뢰 입력 탭에서 첫 번째 의뢰를 접수해 보세요.':'다른 검색어나 필터를 변경해 보세요.'}</p></div>`;
+    renderStats();
+    return;
+  }
+
+  function moneyRange(mn, mx) {
+    if (!mn && !mx) return '<span style="color:var(--light)">-</span>';
+    if (mn && mx) return numFmt(mn) + '~' + numFmt(mx) + '만';
+    return numFmt(mn||mx) + '만원';
+  }
+
+  el.innerHTML = `<table class="list-table"><thead><tr>
+    <th>의뢰번호</th><th>브랜드명</th><th>희망지역</th><th>보증금</th><th>월비용</th><th>면적</th><th>접수일</th><th>상태</th>
+  </tr></thead><tbody>
+    ${filtered.map(d => `<tr onclick="openDetail('${d.id}')">
+      <td><span class="id-mono">${d.id}</span></td>
+      <td style="font-weight:600">${d.brand || '<span style="color:var(--light)">-</span>'}</td>
+      <td>${d.area || '<span style="color:var(--light)">-</span>'}</td>
+      <td>${moneyRange(d.dep_min, d.dep_max)}</td>
+      <td>${moneyRange(d.mon_min, d.mon_max)}</td>
+      <td>${d.area_min||d.area_max ? (d.area_min||'?')+'~'+(d.area_max||'?')+'㎡' : '<span style="color:var(--light)">-</span>'}</td>
+      <td style="color:var(--muted)">${new Date(d.ts).toLocaleDateString('ko-KR')}</td>
+      <td><span class="${stCls(d.status)}">${stLabel(d.status)}</span></td>
+    </tr>`).join('')}
+  </tbody></table>`;
+  renderStats();
+}
+
+/* ═══════════════════════════════════════════════
+   DETAIL MODAL
+═══════════════════════════════════════════════ */
+function openDetail(id) {
+  const d = inquiries.find(i => i.id === id);
+  if (!d) return;
+  currentId = id;
+
+  document.getElementById('det-title').textContent = (d.brand || '브랜드 미입력') + (d.area ? '  ·  ' + d.area : '');
+  document.getElementById('det-meta').textContent  = d.id + '  ·  접수: ' + new Date(d.ts).toLocaleString('ko-KR');
+
+  const sel = document.getElementById('det-status');
+  sel.innerHTML = Object.entries(STATUS_MAP).map(([v,l]) => `<option value="${v}"${d.status===v?' selected':''}>${l}</option>`).join('');
+
+  document.getElementById('det-del').onclick = () => deleteInq(id);
+
+  function drow(label, val) {
+    if (!val) return '';
+    return `<div class="detail-row"><span class="detail-key">${label}</span><span class="detail-val">${val}</span></div>`;
+  }
+  function drowRange(label, mn, mx, unit, note) {
+    const parts = [];
+    if (mn || mx) {
+      if (mn && mx) parts.push(numFmt(mn) + unit + ' ~ ' + numFmt(mx) + unit);
+      else parts.push((mn ? numFmt(mn) : numFmt(mx)) + unit);
+    }
+    if (note) parts.push('(' + note + ')');
+    return drow(label, parts.join('  '));
+  }
+
+  document.getElementById('det-body').innerHTML = `
+    <div class="sec-divider">기본 정보</div>
+    ${drow('브랜드명', d.brand)}
+    ${drow('희망지역', d.area)}
+    <div class="sec-divider">면적 및 비용</div>
+    ${drowRange('전용면적', d.area_min, d.area_max, '㎡', d.area_note)}
+    ${drowRange('보증금', d.dep_min, d.dep_max, '만원', d.dep_note)}
+    ${drowRange('월비용', d.mon_min, d.mon_max, '만원', d.mon_note)}
+    <div class="sec-divider">층 조건</div>
+    ${drowRange('선호층', d.pref_min, d.pref_max, '층', d.pref_note)}
+    ${drowRange('가능층', d.ok_min, d.ok_max, '층', d.ok_note)}
+    ${(d.required||d.remarks) ? '<div class="sec-divider">추가 사항</div>' : ''}
+    ${drow('필수확인사항', d.required)}
+    ${drow('비고', d.remarks)}
+  `;
+
+  openOv('ov-detail');
+}
+
+function updateStatus() {
+  const d = inquiries.find(i => i.id === currentId);
+  if (!d) return;
+  d.status = document.getElementById('det-status').value;
+  save();
+  renderList();
+  toast('상태 변경: ' + stLabel(d.status), 'inf');
+}
+
+function deleteInq(id) {
+  if (!confirm('이 의뢰를 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.')) return;
+  inquiries = inquiries.filter(i => i.id !== id);
+  save();
+  updateNavCnt();
+  closeOv('ov-detail');
+  renderList();
+  toast('의뢰가 삭제되었습니다.', 'inf');
+}
+
+/* ═══════════════════════════════════════════════
+   OVERLAY HELPERS
+═══════════════════════════════════════════════ */
+function openOv(id)  { document.getElementById(id).classList.add('show'); }
+function closeOv(id) { document.getElementById(id).classList.remove('show'); }
+
+document.querySelectorAll('.overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) closeOv(el.id); });
+});
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+function toast(msg, type='inf') {
+  const box = document.getElementById('toasts');
+  const el  = document.createElement('div');
+  el.className = 'toast toast-' + type;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 3300);
+}
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+function updateNavCnt() {
+  document.getElementById('nav-cnt').textContent = inquiries.length;
+}
+
+updateNavCnt();
+checkSetup();
+</script>
+</body>
+</html>
